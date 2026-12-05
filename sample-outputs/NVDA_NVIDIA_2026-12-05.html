@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NVIDIA Research Note</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground:#0D1119;      /* deep instrument slate */
+    --panel:#141A26;
+    --panel-2:#1B2231;
+    --rule:#2A3345;
+    --ink:#E4E8F0;
+    --ink-dim:#8D97AC;
+    --ink-faint:#5D6679;
+    --cyan:#57C4D8;        /* readout / neutral data */
+    --amber:#E0A340;       /* caution */
+    --coral:#E4675F;       /* negative */
+    --mint:#5FBE95;        /* positive */
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+    --cond:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--ground);color:var(--ink);
+    font-family:var(--sans);font-size:15px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 80px}
+
+  /* ---- masthead ---- */
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--ink-faint)}
+  h1{font-family:var(--cond);font-size:38px;font-weight:700;letter-spacing:-.01em;
+    margin:6px 0 2px;line-height:1.05}
+  h1 .tick{color:var(--cyan)}
+  .sub{font-family:var(--mono);font-size:12.5px;color:var(--ink-dim);margin-bottom:22px}
+
+  /* ---- readout strip (signature) ---- */
+  .readout{background:var(--panel);border:1px solid var(--rule);border-radius:3px;
+    padding:18px 20px;margin-bottom:8px}
+  .verdict-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:14px}
+  .verdict{font-family:var(--cond);font-size:27px;font-weight:700;
+    letter-spacing:.01em;color:var(--coral)}
+  .conf{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ground);background:var(--amber);padding:3px 8px;border-radius:2px}
+  .composite{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink-dim)}
+  .composite b{color:var(--ink);font-size:20px;font-weight:600}
+
+  .pillars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .pillar .plab{font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:5px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .seg{display:flex;gap:2px}
+  .seg i{flex:1;height:5px;background:var(--rule);border-radius:1px}
+  .seg i.on{background:var(--cyan)}
+  .seg.lo i.on{background:var(--coral)}
+  .seg.mid i.on{background:var(--amber)}
+  .seg.hi i.on{background:var(--mint)}
+  .pval{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:4px}
+
+  .thesis{background:var(--panel-2);border:1px solid var(--rule);border-top:none;
+    border-radius:0 0 3px 3px;padding:16px 20px;margin-bottom:26px;font-size:14.5px}
+  .thesis p{margin:0 0 10px}
+  .thesis p:last-child{margin:0}
+  .thesis .flag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--amber)}
+
+  /* ---- tiles ---- */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    background:var(--rule);border:1px solid var(--rule);border-radius:3px;margin-bottom:30px}
+  .tile{background:var(--panel);padding:13px 14px}
+  .tile .t{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:5px}
+  .tile .v{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.02em}
+  .tile .n{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);margin-top:2px}
+  .neg{color:var(--coral)}.pos{color:var(--mint)}.cau{color:var(--amber)}
+
+  /* ---- sections ---- */
+  section{margin-bottom:30px}
+  h2{font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--cyan);margin:0 0 12px;
+    padding-bottom:7px;border-bottom:1px solid var(--rule)}
+  h3{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-dim);margin:16px 0 7px}
+  p{margin:0 0 11px}
+  ul{margin:0 0 11px;padding-left:17px}
+  li{margin-bottom:5px}
+  .lede{font-size:15.5px}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:11px}
+  th{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-faint);text-align:left;padding:0 9px 7px 0;font-weight:500;
+    border-bottom:1px solid var(--rule)}
+  td{padding:8px 9px 8px 0;border-bottom:1px solid rgba(42,51,69,.55);vertical-align:top}
+  td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;
+    padding-right:0}
+  tr:last-child td{border-bottom:none}
+  .rowlab{color:var(--ink-dim)}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .box{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:14px 16px}
+  .box h4{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    margin:0 0 9px;font-weight:600}
+  .box.in h4{color:var(--ink-faint)}
+  .box.out h4{color:var(--amber)}
+  .box ul{margin:0;padding-left:16px;font-size:13.5px}
+
+  /* ---- abort criteria (signature) ---- */
+  .abort{border:1px solid var(--amber);border-radius:3px;overflow:hidden}
+  .abort .hd{background:rgba(224,163,64,.11);padding:11px 16px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--amber);border-bottom:1px solid var(--rule)}
+  .abort ol{margin:0;padding:12px 16px 12px 34px;font-size:13.5px}
+  .abort li{margin-bottom:7px}
+  .abort li:last-child{margin-bottom:0}
+  .abort li::marker{font-family:var(--mono);color:var(--amber);font-size:11px}
+
+  .pill{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;
+    padding:2px 6px;border-radius:2px;text-transform:uppercase;vertical-align:1px}
+  .p-h{background:rgba(228,103,95,.16);color:var(--coral)}
+  .p-m{background:rgba(224,163,64,.16);color:var(--amber)}
+  .p-l{background:rgba(95,190,149,.14);color:var(--mint)}
+
+  .foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--rule);
+    font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--ink-faint)}
+  .foot b{color:var(--ink-dim);font-weight:500}
+  details{margin-top:14px}
+  summary{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink-faint);cursor:pointer}
+  pre{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:13px;
+    overflow-x:auto;font-family:var(--mono);font-size:11px;color:var(--ink-dim);
+    line-height:1.5;margin-top:9px}
+
+  @media (max-width:680px){
+    .wrap{padding:20px 15px 60px}
+    h1{font-size:29px}
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .pillars{grid-template-columns:repeat(3,1fr);gap:12px}
+    .split{grid-template-columns:1fr;gap:14px}
+    .composite{margin-left:0;width:100%}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .readout,.tiles{animation:rise .5s ease-out both}
+    @keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  }
+
+  /* ---- charts ---- */
+  .chart-box{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:14px 14px 10px;margin-bottom:10px}
+  .chart-wrap{position:relative;height:300px;width:100%}
+  .chart-cap{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin:8px 0 0}
+  @media (max-width:680px){.chart-wrap{height:250px}}
+  /* ---- light theme ---- */
+  @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+    --ground:#F4F6FA;--panel:#FFFFFF;--panel-2:#EEF1F6;--rule:#D5DBE5;--ink:#141A26;--ink-dim:#4A5468;--ink-faint:#7A8499;
+    --cyan:#1F7F93;--amber:#A86A0C;--coral:#C0413A;--mint:#23835A;}}
+  :root[data-theme="light"]{--ground:#F4F6FA;--panel:#FFFFFF;--panel-2:#EEF1F6;--rule:#D5DBE5;--ink:#141A26;--ink-dim:#4A5468;--ink-faint:#7A8499;
+    --cyan:#1F7F93;--amber:#A86A0C;--coral:#C0413A;--mint:#23835A;}
+  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html{background:var(--ground)}
+  .scroll{overflow-x:auto;max-width:100%}
+
+  /* ---- value zones + timing gate ---- */
+  .zones{border:1px solid var(--rule);border-radius:3px;margin:0 0 14px;overflow:hidden}
+  .zones .hd{padding:9px 14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);border-bottom:1px solid var(--rule)}
+  .zones table{margin:0}.zones tr.now td{background:rgba(87,196,216,.10)}
+  .zones td:first-child,.zones th:first-child{padding-left:14px}.zones td.num{white-space:nowrap}
+  .zones .zl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  td.num+td,th.num+th{padding-left:14px}
+  .gate{border:1px dashed var(--rule);border-radius:3px;padding:10px 14px;margin:0 0 26px;font-size:14px}
+  .gate.risk{border-style:solid;border-color:var(--coral)}
+  .zonechip{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);border:1px solid var(--cyan);border-radius:2px;padding:2px 7px}
+  /* ---- tabs (Indian stocks: Stock & cash | F&O desk) ---- */
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);margin:20px 0 24px;position:sticky;top:0;background:var(--ground);z-index:5;overflow-x:auto}
+  .tab{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:12px 16px;background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-faint);cursor:pointer;margin-bottom:-1px;white-space:nowrap}
+  .tab:hover{color:var(--ink-dim)}.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--cyan)}
+  .tabpane[hidden]{display:none}.tabnote{font-size:13px;color:var(--ink-dim);margin:-10px 0 20px}
+  /* ---- alert strip (ban, results, ex-date) ---- */
+  .alerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:0 0 22px}
+  .alert{border:1px solid var(--rule);border-left:3px solid var(--ink-faint);border-radius:3px;padding:8px 12px;font-size:13px}
+  .alert .t{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+  .alert.red{border-left-color:var(--coral)}.alert.amb{border-left-color:var(--amber)}.alert.ok{border-left-color:var(--mint)}
+  /* ---- "What changed" box (re-runs) ---- */
+  .delta{border:1px solid var(--cyan);border-radius:3px;overflow:hidden;margin:0 0 26px}
+  .delta .hd{padding:9px 14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);border-bottom:1px solid var(--rule)}
+  .delta table,.abort table{margin:0}
+  .delta td:first-child,.delta th:first-child,.abort td:first-child,.abort th:first-child{padding-left:14px}
+  /* ---- not-investment-advice notice (mandatory, never remove) ---- */
+  .notice-top{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--amber);border:1px solid var(--amber);border-radius:3px;padding:7px 12px;margin:14px 0 0}
+  .notice{border:2px solid var(--amber);border-radius:3px;padding:16px 18px;margin:26px 0 8px;font-size:13.5px;line-height:1.6;color:var(--ink)}
+  .notice h4{margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+  .notice p{margin:0 0 8px}.notice p:last-child{margin:0}
+  /* ---- numbered sections ---- */
+  .wrap,.tabpane{counter-reset:sec}
+  section>h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero);color:var(--cyan);margin-right:10px}
+  /* ---- print / PDF: both tabs, light ink ---- */
+  @media print{
+    :root{--ground:#fff;--panel:#fff;--panel-2:#F2F4F8;--rule:#CCD3DE;--ink:#111;--ink-dim:#3F4757;--ink-faint:#6B7486;--cyan:#1F7F93;--amber:#A86A0C;--coral:#C0413A;--mint:#23835A}
+    .tabs{display:none}.tabpane[hidden]{display:block!important}#tab-fno{break-before:page}
+    section,table,.chart-box,.zones,.gate,.tiles{break-inside:avoid}.wrap{max-width:none;padding:0}
+    details{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Equity research note · 5 Dec 2026 · re-run of the 21 Nov note</div>
+  <h1>NVIDIA <span class="tick">NVDA</span></h1>
+  <div class="sub">Nasdaq · USD · $138.81 close 4 Dec 2026 (after hours $133.62, −3.7%) · Mkt cap ~$3.35T · EV ~$3.34T · 24.19B diluted shares · β 2.3</div>
+  <!-- NOT-INVESTMENT-ADVICE LINE — mandatory on every report -->
+  <div class="notice-top">Educational research only · not investment advice · do not trade on this report · full notice at the end</div>
+
+  <!-- 1. VERDICT READOUT -->
+  <div class="readout">
+    <div class="verdict-row">
+      <span class="verdict" style="color:var(--mint)">Undervalued on the numbers; the controls are now the question</span>
+      <span class="conf">Confidence: Low</span>
+      <span class="composite">Composite <b>18</b>/25</span>
+      <span class="zonechip">Now: Good value zone (lower edge)</span>
+    </div>
+    <div class="pillars">
+      <div class="pillar"><div class="plab">Quality</div><div class="seg hi"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="pval">4 / 5</div></div>
+      <div class="pillar"><div class="plab">Growth</div><div class="seg hi"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="pval">5 / 5</div></div>
+      <div class="pillar"><div class="plab">Fin. health</div><div class="seg mid"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="pval">3 / 5</div></div>
+      <div class="pillar"><div class="plab">Valuation</div><div class="seg hi"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="pval">5 / 5</div></div>
+      <div class="pillar"><div class="plab">Sentiment</div><div class="seg lo"><i class="on"></i><i></i><i></i><i></i><i></i></div><div class="pval">1 / 5</div></div>
+    </div>
+  </div>
+
+  <div class="thesis">
+    <p>At $138.81 Nvidia trades at 14.9× trailing GAAP earnings and ~8× FY28 if the ~75% growth outlook holds (my estimate). A 10-year reverse DCF needs only <b>10.4% a year</b> of revenue growth from the ~$424bn FY27 base. That is roughly a 50/50 bet between a normal growth fade (~$196) and a bust or restatement branch ($84–89).</p>
+    <p>The CEO question is settled (Huang was reinstated on 23 Nov), and a new one has replaced it. On 4 Dec Nvidia filed a late-filing notice for its 10-Q and disclosed <b>material weaknesses</b> in internal controls, and said the prior control conclusions, including PwC's, should no longer be relied on. It says no past financial statement is misstated. Whether the 10-Q lands clean by 9 Dec decides which branch the market prices.</p>
+    <p><span class="flag">Changes the call →</span> A restatement, or a weakness that touches revenue recognition or the customer guarantees (overvalued). A clean 10-Q by 9 Dec with the weaknesses confined to conduct disclosure (confidence rises to Medium).</p>
+  </div>
+
+  <div class="delta">
+    <div class="hd">What changed since the 21 Nov note</div>
+    <div class="scroll"><table>
+      <tr><th>Item</th><th>21 Nov note</th><th>Now</th><th>Read</th></tr>
+      <tr><td class="rowlab">Price</td><td>$125.53</td><td>$138.81</td><td>+31.5% on 23 Nov to $165.05 (biggest day since 2003), then −16% in eight sessions; −7.8% on 4 Dec</td></tr>
+      <tr><td class="rowlab">CEO</td><td>Huang resigned; Kress interim</td><td>Huang reinstated 23 Nov (unanimous board vote)</td><td>Leadership vacuum closed. The board's foreign-intelligence investigation continues; Harvey Jones stays Chair</td></tr>
+      <tr><td class="rowlab">Controls</td><td>Not an issue</td><td>NT 10-Q filed 4 Dec; material weaknesses</td><td>New. "Tone at the top", relationship disclosure and hotline escalation. FY26 10-K control opinion withdrawn from reliance. No misstatement claimed</td></tr>
+      <tr><td class="rowlab">Regulators &amp; Congress</td><td>SEC accounting probe</td><td>Plus Senate testimony (3 Dec) and a House Intelligence hearing (10 Dec)</td><td>Sen. Warren is pushing for a DOJ referral. A Taiwan controlled-shipment review is also cited in the delay</td></tr>
+      <tr><td class="rowlab">Demand signal</td><td>FY28 outlook ~75%</td><td>Unchanged; WSJ: OpenAI revenue ~20% behind plan (3 Dec)</td><td>Touches the $105bn Ohio residual-value guarantee</td></tr>
+      <tr><td class="rowlab">Street</td><td>Consensus ~$254</td><td>~$239 (63 analysts, Buy)</td><td>Four downgrades 11–12 Nov. A 72% gap to spot is a stale-consensus signal</td></tr>
+      <tr><td class="rowlab">Required growth</td><td>8.9%/yr</td><td>10.4%/yr</td><td>Still a fraction of the outlook</td></tr>
+      <tr><td class="rowlab">Scores · zone</td><td>19/25 · Steal</td><td>18/25 · Good value (lower edge)</td><td>Financial health 4 → 3 on the control failure. Zones re-cut so they no longer leave gaps</td></tr>
+    </table></div>
+  </div>
+
+  <!-- 2. KEY METRICS -->
+  <div class="tiles">
+    <div class="tile"><div class="t">Trailing P/E (GAAP)</div><div class="v">14.9×</div><div class="n">TTM EPS $9.31 · 16.3× non-GAAP</div></div>
+    <div class="tile"><div class="t">FY28 P/E (est.)</div><div class="v pos">~8.2×</div><div class="n">EPS ~$17 at +75%; 11.4× at +30%</div></div>
+    <div class="tile"><div class="t">Required CAGR</div><div class="v pos">10.4%</div><div class="n">10 yrs · 12% WACC · 40% FCF margin</div></div>
+    <div class="tile"><div class="t">FCF yield (TTM)</div><div class="v">~4.4%</div><div class="n">~$149bn FCF on $3.35T</div></div>
+    <div class="tile"><div class="t">Q3 FY27 revenue</div><div class="v">$115.8B</div><div class="n pos">+103% y/y · Data Center $107.6bn</div></div>
+    <div class="tile"><div class="t">Q4 GM guide</div><div class="v cau">71–72%</div><div class="n">from 74.8% in Q3</div></div>
+    <div class="tile"><div class="t">Total commitments</div><div class="v cau">$518B</div><div class="n">incl. $118bn guarantees</div></div>
+    <div class="tile"><div class="t">From 52w high</div><div class="v neg">−43%</div><div class="n">$243.37 → $138.81 · low $124.50</div></div>
+  </div>
+
+  <div class="zones"><div class="hd">Value zones · current price $138.81 · from this note's reverse DCF · 11–13% WACC · per diluted share</div>
+    <div class="scroll"><table>
+      <tr><th>Zone</th><th class="num">Price range</th><th class="num">vs current</th><th>What the zone assumes</th></tr>
+      <tr><td class="zl">Fair value</td><td class="num">$175–225</td><td class="num">+26% to +62%</td><td>Growth fades from 30% toward 5% (well below the 75% FY28 outlook). FCF margin 45% easing to 40%. No restatement.</td></tr>
+      <tr class="now"><td class="zl">Good value ← now</td><td class="num">$135–170</td><td class="num">−3% to +22%</td><td>Fade from 20% instead: AI demand cools a year early. <b>$138.81 sits at the lower edge</b>; the after-hours $133.62 would be just below it.</td></tr>
+      <tr><td class="zl">Steal</td><td class="num">$95–120</td><td class="num">−32% to −14%</td><td>Pays for little more than the bust branch ($76–100: flat revenue, or a 30–35% digestion year). Implies ≥ 75% odds of the bad outcome.</td></tr>
+    </table></div></div>
+  <div class="gate"><b>Timing gate.</b> A zone is a valuation, not an entry signal. Before relying on it, look for:
+    <b>(1)</b> the 10-Q filed by 9 Dec with no restatement and weaknesses confined to conduct disclosure;
+    <b>(2)</b> a higher weekly low that holds above $124.50 (the 52-week low) and a recovery of $150.57 (the 3 Dec close);
+    <b>(3)</b> FY28 estimates stop falling after the 10-Q;
+    <b>(4)</b> price inside a zone. <b>Status: (4) is met (barely). (1)–(3) are not yet.</b></div>
+
+  <!-- 3. THE BUSINESS -->
+  <section><h2>The business</h2>
+    <p class="lede">Nvidia is the dominant supplier of AI data-centre compute: Blackwell Ultra and Vera Rubin GPUs, NVLink, InfiniBand and Spectrum-X networking, and the CUDA software stack. Data Center was $107.6bn of Q3's $115.8bn. Hyperscalers were $60.1bn (+71%); AI clouds, industrial and enterprise customers were $47.5bn (+195%), and that fastest-growing slice leans most on financing. Edge (PCs, gaming, auto, robotics) was $8.2bn. Nvidia increasingly underwrites its own ecosystem: $390bn of supply commitments, $102bn of cloud and lease agreements, up to $32bn of conditional neocloud support, and $118bn of guarantees, $105bn of it a residual-value backstop on OpenAI's Ohio campus.</p>
+  </section>
+
+  <!-- 4. FINANCIAL HEALTH -->
+  <section><h2>Financial health</h2>
+    <div class="scroll"><table>
+      <tr><th>Metric</th><th class="num">Q3 FY27</th><th class="num">Q2 FY27</th><th class="num">Q3 FY26</th></tr>
+      <tr><td class="rowlab">Revenue ($bn)</td><td class="num">115.8</td><td class="num">96.2</td><td class="num">57.0</td></tr>
+      <tr><td class="rowlab">Data Center ($bn)</td><td class="num">107.6</td><td class="num">89.0</td><td class="num">51.2</td></tr>
+      <tr><td class="rowlab">Gross margin (GAAP)</td><td class="num">74.8%</td><td class="num">75.0%</td><td class="num">73.4%</td></tr>
+      <tr><td class="rowlab">Diluted EPS GAAP / non-GAAP</td><td class="num">$2.70 / $2.68</td><td class="num">$2.46 / $2.22</td><td class="num">$1.30 / $1.27</td></tr>
+      <tr><td class="rowlab">Operating cash flow ($bn)</td><td class="num">48.3</td><td class="num">24.1</td><td class="num">23.8</td></tr>
+      <tr><td class="rowlab">Capital returned ($bn)</td><td class="num">28.1</td><td class="num">26.0</td><td class="num">—</td></tr>
+    </table></div>
+    <ul>
+      <li><b>Internal controls failed (new).</b> The 4 Dec notice names three weaknesses: senior management's "tone at the top", no process for passing relationship information to financial reporting and the Disclosure Committee, and hotline reports not escalated. The FY26 10-K control opinion (and PwC's report on it) and the Q1–Q2 disclosure-control conclusions should no longer be relied on. This is why financial health drops to 3.</li>
+      <li><b>Balance sheet (25 Oct).</b> $53.5bn of cash and debt securities plus $44.2bn of equity stakes, against $32.4bn of debt. Net cash ~$21bn excluding stakes, ~$65bn including them. $227bn of buyback authorisation left.</li>
+      <li><b>Earnings quality.</b> GAAP EPS ran above non-GAAP in Q1–Q2 on equity-stake gains (Q1 $2.39 vs $1.87). Non-GAAP has included stock compensation since FY27, so it is now the cleaner series.</li>
+      <li><b>P/E vs FCF.</b> Both say cheap (14.9× and ~4.4%). But TTM FCF margin (~41%) sits well below net margin (~56%): inventory, supply prepayments and receivables absorb cash. If anything is wrong with revenue timing, it would show here first.</li>
+      <li><b>Contingent exposure is the swing factor.</b> $518bn of commitments exceed a full year of revenue. The Ohio guarantee pays only if OpenAI's leases default; it starts building in FY29, and OpenAI indemnifies Nvidia. The WSJ report that OpenAI's revenue is ~20% behind plan raises the odds that it matters.</li>
+    </ul>
+  </section>
+
+  <!-- 4b. CHARTS -->
+  <section><h2>Charts</h2>
+    <h3>EPS (bars) and trailing P/E (line) · quarterly</h3>
+    <div class="chart-box"><div class="chart-wrap"><canvas id="chartPeEps" role="img" aria-label="Quarterly diluted EPS bars with trailing P/E line"></canvas></div>
+      <p class="chart-cap">GAAP diluted EPS, split-adjusted (YCharts; Nvidia releases). P/E = month-end close of each fiscal-quarter month ÷ TTM GAAP EPS. "Now" = $138.81. Dashed line: non-GAAP EPS for FY27 quarters, because GAAP was lifted by equity-investment gains.</p></div>
+    <p>EPS rose ~47× in 15 quarters and is still growing 10–20% a quarter, while the P/E fell from ~60× to under 15×. The entire 2026 drawdown is de-rating, not lower earnings.</p>
+    <h3>Revenue: actual (bars) and projected paths ($bn, fiscal years ending January)</h3>
+    <div class="chart-box"><div class="chart-wrap"><canvas id="chartRevenue" role="img" aria-label="Annual revenue bars with company, reverse-DCF and fade-model projection lines"></canvas></div>
+      <p class="chart-cap">Actual FY22–FY26 (StockAnalysis). Company: FY27E $423.6bn (Q1–Q3 actual + Q4 guide) and FY28E ~$741bn (~75% outlook); no view beyond FY28. Required: 10.4%/yr from FY27 (12% WACC, FCF margin 45% → 40%, 3% terminal). Fade: 30% in FY28 decaying 25%/yr toward 5%.</p></div>
+    <p>The required path does not reach the company's FY28 outlook ($741bn) until FY33. The price is not a bet on guidance; it prices a real chance that the guidance, or the reported base under it, doesn't hold.</p>
+  </section>
+
+  <!-- 5. VALUATION -->
+  <section><h2>Valuation — what the price requires</h2>
+    <p>Ten-year reverse DCF on an EV of ~$3.34tn ($3.36tn diluted market cap less ~$21bn net cash; equity stakes excluded to be conservative). FCF margin starts at 45% and fades to a mature level by FY37, 3% terminal growth. <b>WACC 12%:</b> risk-free ~4.7%, β 2.3 raw (~1.9 Blume) × ERP ~4%, rounded up for governance risk. <b>At $138.81 the market requires 10.4% revenue CAGR for 10 years at a 40% terminal FCF margin.</b></p>
+    <div class="scroll"><table>
+      <tr><th>Required revenue CAGR · WACC \ mature FCF margin</th><th class="num">30%</th><th class="num">40%</th><th class="num">50%</th></tr>
+      <tr><td class="rowlab">11%</td><td class="num">11.6%</td><td class="num">8.6%</td><td class="num">6.2%</td></tr>
+      <tr><td class="rowlab">12% (base)</td><td class="num">13.5%</td><td class="num"><b>10.4%</b></td><td class="num">8.0%</td></tr>
+      <tr><td class="rowlab">13%</td><td class="num">15.3%</td><td class="num">12.1%</td><td class="num">9.7%</td></tr>
+    </table></div>
+    <h3>Scenario values per share (11% / 12% / 13% WACC)</h3>
+    <div class="scroll"><table>
+      <tr><th>Scenario</th><th class="num">11%</th><th class="num">12%</th><th class="num">13%</th></tr>
+      <tr><td class="rowlab">Company path: FY28 +75%, growth halves toward 5%</td><td class="num">$388</td><td class="num">$340</td><td class="num">$302</td></tr>
+      <tr><td class="rowlab">Fade from 30% (Fair value zone)</td><td class="num">$224</td><td class="num">$196</td><td class="num">$174</td></tr>
+      <tr><td class="rowlab">Fade from 20% (Good value zone)</td><td class="num">$169</td><td class="num">$149</td><td class="num">$133</td></tr>
+      <tr><td class="rowlab">FY28 +50%, then a 35% bust year, then +5%/yr</td><td class="num">$100</td><td class="num">$89</td><td class="num">$80</td></tr>
+      <tr><td class="rowlab">FY28 +30%, then −30%, then +6%/yr (digestion)</td><td class="num">$97</td><td class="num">$86</td><td class="num">$78</td></tr>
+      <tr><td class="rowlab">Flat at +3% from FY27</td><td class="num">$94</td><td class="num">$84</td><td class="num">$76</td></tr>
+    </table></div>
+    <p><b>How to read it.</b> Solving $138.81 = p × $86 (bust branch) + (1 − p) × $196 (normal fade) gives <b>p ≈ 52%</b>. On 21 Nov, at $125.53, the same maths gave ~65%; at $175 on 10 Nov, ~19%. My own weight on the bad branch is 30%. The trade at this price is about that probability, not about AI demand.</p>
+    <h3>Scenario values (18m)</h3>
+    <p><b>Bear $85 (30%)</b> — the controls review or SEC probe reaches revenue recognition or financing, or 2027 hyperscaler capex digests; ~8× trough earnings. &nbsp;<b>Base $175 (45%)</b> — clean 10-Q, probe limited to disclosure, FY28 grows 40–60%, re-rating to ~11–12× forward. &nbsp;<b>Bull $250 (25%)</b> — outlook delivered and the governance discount disappears. Weighted ~$167 (+20%).</p>
+  </section>
+
+  <!-- 6. PROJECTIONS -->
+  <section><h2>Projections</h2>
+    <div class="scroll"><table>
+      <tr><th>Horizon</th><th class="num">Bear</th><th class="num">Base</th><th class="num">Bull</th><th>Deciding variable</th></tr>
+      <tr><td class="rowlab">Short · 0–3m</td><td class="num">$100</td><td class="num">$145</td><td class="num">$180</td><td>10-Q by 9 Dec; FOMC (9 Dec); House hearing (10 Dec); Nasdaq tape</td></tr>
+      <tr><td class="rowlab">Mid · 6–18m</td><td class="num">$85</td><td class="num">$175</td><td class="num">$250</td><td>Whether reported revenue is "clean"; 2027 hyperscaler capex guides</td></tr>
+      <tr><td class="rowlab">Long · 3–5y</td><td class="num">$80</td><td class="num">$230</td><td class="num">$380</td><td>Whether AI compute demand is cyclical or secular</td></tr>
+    </table></div>
+    <p>Weights 30/45/25 at 18 months. The short horizon is the least reliable: with β ~2.3, a +31% and a −8% day inside two weeks, and a filing deadline plus a Fed hike in the same session, 10% days either way are likely until the 10-Q lands.</p>
+  </section>
+
+  <!-- 7. CATALYSTS -->
+  <section><h2>Catalysts</h2>
+    <div class="split">
+      <div class="box in"><h4>Already priced</h4><ul>
+        <li>The late 10-Q and the existence of material weaknesses</li>
+        <li>The SEC probe's existence (not its scope)</li>
+        <li>Zero China data-centre revenue; gross margin stepping down to 71–72%</li>
+        <li>A ~93% chance of a Fed hike on 9 Dec</li>
+      </ul></div>
+      <div class="box out"><h4>Not yet priced</h4><ul>
+        <li><b>A clean 10-Q</b> — removes most of the restatement branch in one filing</li>
+        <li><b>Weaknesses that reach revenue or guarantees</b> — would validate the bear case</li>
+        <li><b>Buybacks at ~$139</b> — $227bn of authorisation is ~6.8% of the market cap</li>
+        <li><b>FY28 delivery</b> — even +30% growth implies ~11× forward earnings</li>
+      </ul></div>
+    </div>
+    <p style="margin-top:14px"><b>Calendar:</b> 9 Dec 10-Q deadline and FOMC · 10 Dec House Intelligence hearing (closed) · late Jan–early Feb hyperscaler capex guides · ~late Feb 2027 Q4 FY27 results · March 2027 GTC. SEC and board-committee news can land at any time.</p>
+  </section>
+
+  <!-- 8. RISKS -->
+  <section><h2>Risks</h2>
+    <div class="scroll"><table>
+      <tr><th>Risk</th><th>Prob.</th><th>Impact</th><th>Watch</th></tr>
+      <tr><td>10-Q late beyond 9 Dec, or restatement</td><td><span class="pill p-m">Med</span></td><td><span class="pill p-h">High</span></td><td>EDGAR on 9 Dec; Nasdaq deficiency notice; auditor language</td></tr>
+      <tr><td>SEC probe reaches revenue recognition or customer financing</td><td><span class="pill p-m">Med</span></td><td><span class="pill p-h">High</span></td><td>Wells notice; new 10-Q risk factors</td></tr>
+      <tr><td>2027 AI-capex digestion</td><td><span class="pill p-m">Med</span></td><td><span class="pill p-h">High</span></td><td>Hyperscaler capex guides; AI-cloud share of Data Center</td></tr>
+      <tr><td>Guarantees called (OpenAI or neocloud stress)</td><td><span class="pill p-l">Low</span></td><td><span class="pill p-h">High</span></td><td>OpenAI funding and revenue; neocloud credit spreads</td></tr>
+      <tr><td>Export-control findings (Taiwan shipments review; Megaspeed)</td><td><span class="pill p-l">Low</span></td><td><span class="pill p-m">Med</span></td><td>Commerce / DOJ statements; 10-Q disclosure</td></tr>
+      <tr><td>Gross margin below 71% (memory costs, competition)</td><td><span class="pill p-m">Med</span></td><td><span class="pill p-m">Med</span></td><td>Q4 print; TPU and AMD wins</td></tr>
+    </table></div>
+    <p><b>Company-specific, not generic:</b> the guarantee book. No other megacap has backstopped more than a year of its own revenue for customers whose ability to pay depends on the AI cycle it sells into.</p>
+  </section>
+
+  <!-- 9. FALSIFICATION -->
+  <section><h2>What would prove this wrong</h2>
+    <div class="abort">
+      <div class="hd">Pre-committed conditions that invalidate the undervalued call</div>
+      <ol>
+        <li>The 10-Q is not filed by 9 Dec 2026, or it restates any prior period (move to overvalued or uninvestable).</li>
+        <li>The SEC or board finds customer-financing or guarantee arrangements pulled revenue forward.</li>
+        <li>Q4 FY27 revenue below $126bn (low end of guide), or an FY28 growth outlook below ~40% in Feb 2027.</li>
+        <li>Two or more top-4 hyperscalers cut 2027 capex guidance in Jan–Feb 2027.</li>
+        <li>Nvidia makes any payment under its guarantees or neocloud agreements.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 10. POSITIONING & FLOW -->
+  <section><h2>Positioning &amp; flow</h2>
+    <ul>
+      <li><b>Tape.</b> $150.96 (18 Nov) → $125.53 (20 Nov) → <b>$165.05 (23 Nov, +31.5%, 783M shares)</b> → $149.30 (25 Nov) → $156.67 (1 Dec) → $150.57 (3 Dec) → <b>$138.81 (4 Dec, −7.8%, 342M)</b> → $133.62 after hours.</li>
+      <li><b>Read.</b> The reinstatement spike has fully faded in eight sessions, and the 4 Dec fall came on a market down day too (Nasdaq −2.4%). A close below $124.50 (the 52-week low) would mean the market is pricing the restatement branch, not just uncertainty.</li>
+      <li><b>Street.</b> Consensus ~$239 from 63 analysts, rated Buy. Four downgrades on 11–12 Nov (Baird, Bernstein, Oppenheimer, William Blair). A 72% gap to spot is stale, not a buy signal.</li>
+      <li><b>Narrative.</b> Governance experts called for the board to resign after the reversal. Sen. Warren says Huang "lied to Congress". A shareholder class action and a derivative suit are pending.</li>
+      <li><b>Not verified this pass:</b> options-implied move and skew into 9 Dec; short interest; consensus FY28 EPS (I use my own ~$17); the SEC probe's scope.</li>
+    </ul>
+  </section>
+
+  <!-- 11. SOURCES -->
+  <div class="foot">
+    <b>Sources &amp; freshness.</b> NVIDIA Q3 FY27 release (17 Nov 2026); Form 8-K on Huang's reinstatement (23 Nov); NT 10-Q coverage: Wall Street Observer and FinanceFeeds (4–5 Dec); StockAnalysis quote page (4 Dec close and after hours, consensus, β); Yahoo Finance daily history (18 Nov–4 Dec); Nation Thailand (23 Nov move); NewsBytes (legal matters); FourWeekMBA (downgrades, 11–12 Nov); YCharts (EPS history); Digrin (monthly closes); Data Center Knowledge (guarantee breakdown). Prior note 21 Nov 2026.<br><br>
+    <b>Price check.</b> $138.81 (StockAnalysis; Yahoo Finance) vs $138.63 (Wall Street Observer). Agree within 0.2%; the first two match exactly. Market cap = 24.15bn shares × $138.81 = $3.35tn, which matches StockAnalysis.<br><br>
+  </div>
+
+  <!-- NOT-INVESTMENT-ADVICE NOTICE — mandatory on every report; keep the wording -->
+  <div class="notice" role="note">
+    <h4>Important · not investment advice</h4>
+    <p><b>This report is AI-generated research for educational and informational purposes only.</b> It is not investment advice, not a research recommendation, and not an offer or solicitation to buy or sell any security or derivative. It does not consider anyone's objectives, financial situation or risk tolerance.</p>
+    <p><b>Do not place trades or make investment decisions based on this report.</b> Speak to a qualified, licensed investment adviser (in India, a SEBI-registered adviser; elsewhere, one regulated in your jurisdiction) before acting.</p>
+    <p>Figures come from public sources as of the date shown and may be incomplete, delayed or wrong; they are not updated. Value zones, price levels and option structures illustrate the method — they are not trade ideas or price targets. Model outputs and past performance do not predict future returns. Derivatives can lose more than the premium or margin committed. The authors accept no liability for any loss arising from use of this report.</p>
+  </div>
+
+  <!-- 12. MACHINE-READABLE -->
+  <details>
+    <summary>Machine-readable record</summary>
+<pre>{
+ "ticker": "NVDA",
+ "exchange": "NASDAQ",
+ "currency": "USD",
+ "report_date": "2026-12-05",
+ "price": 138.81,
+ "market_cap": 3352000000000,
+ "verdict": "undervalued",
+ "confidence": "low",
+ "scores": {
+  "quality": 4,
+  "growth": 5,
+  "financial_health": 3,
+  "valuation": 5,
+  "sentiment": 1,
+  "composite": 18
+ },
+ "implied_requirement": {
+  "method": "reverse_dcf",
+  "detail": {
+   "ev_bn": 3336,
+   "net_cash_bn_ex_equity_stakes": 21.1,
+   "base_rev_fy27e_bn": 423.6,
+   "fcf_margin_path": "45% fading to mature by FY37",
+   "wacc": 0.12,
+   "terminal_g": 0.03,
+   "required_cagr_10y": 0.104,
+   "grid": {
+    "0.11": [
+     0.11599999999999999,
+     0.086,
+     0.062
+    ],
+    "0.12": [
+     0.135,
+     0.10400000000000001,
+     0.08
+    ],
+    "0.13": [
+     0.153,
+     0.121,
+     0.09699999999999999
+    ]
+   },
+   "mature_fcf_margins": [
+    0.3,
+    0.4,
+    0.5
+   ],
+   "implied_prob_bad_branch": 0.52
+  },
+  "plausible": true
+ },
+ "scenarios": {
+  "short_3m": {
+   "bear": 100,
+   "base": 145,
+   "bull": 180
+  },
+  "mid_18m": {
+   "bear": 85,
+   "base": 175,
+   "bull": 250
+  },
+  "long_5y": {
+   "bear": 80,
+   "base": 230,
+   "bull": 380
+  }
+ },
+ "value_zones": {
+  "fair": [
+   175,
+   225
+  ],
+  "good": [
+   135,
+   170
+  ],
+  "steal": [
+   95,
+   120
+  ],
+  "current_zone": "good",
+  "timing_gate": {
+   "clean_10q_by_9dec": false,
+   "higher_weekly_low_and_150.57": false,
+   "estimates_stable": false,
+   "in_zone": true
+  }
+ },
+ "revenue_paths_bn": {
+  "FY31": {
+   "company": null,
+   "reverse_dcf": 629,
+   "fade": 938
+  },
+  "FY37": {
+   "company": null,
+   "reverse_dcf": 1139,
+   "fade": 1600
+  }
+ },
+ "key_catalyst": "10-Q filed by 9 Dec 2026 with no restatement",
+ "key_risk": "Material weaknesses or SEC probe reach revenue recognition / customer guarantees",
+ "thesis_breaker": "Restatement, or 10-Q not filed by 9 Dec; FY28 outlook cut below ~40%",
+ "next_review_trigger": "10-Q filing (9 Dec); House Intelligence hearing (10 Dec); hyperscaler capex guides; Q4 FY27 results"
+}</pre>
+  </details>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* Fill from references/charts.md. Arrays align with labels; null = gap. */
+const CHART_DATA = {"pe_eps": {"labels": ["Q4 FY23", "Q1 FY24", "Q2 FY24", "Q3 FY24", "Q4 FY24", "Q1 FY25", "Q2 FY25", "Q3 FY25", "Q4 FY25", "Q1 FY26", "Q2 FY26", "Q3 FY26", "Q4 FY26", "Q1 FY27", "Q2 FY27", "Q3 FY27", "Now"], "eps": [0.0571, 0.082, 0.2476, 0.3706, 0.4934, 0.5979, 0.668, 0.7794, 0.8942, 0.7629, 1.077, 1.303, 1.758, 2.391, 2.458, 2.7, null], "pe": [null, null, null, 53.7, 51.4, 50.4, 54.8, 52.2, 40.7, 35.0, 50.5, 50.0, 38.9, 30.5, 25.4, 22.0, 14.9], "pe_underlying": [null, null, null, null, null, null, null, null, null, null, null, null, null, 33.1, 28.0, 24.0, 16.3]}, "revenue": {"labels": ["FY22", "FY23", "FY24", "FY25", "FY26", "FY27E", "FY28E", "FY29E", "FY30E", "FY31E", "FY32E", "FY33E", "FY34E", "FY35E", "FY36E", "FY37E"], "actual": [26.9, 27.0, 60.9, 130.5, 215.9, null, null, null, null, null, null, null, null, null, null, null], "company": [null, null, null, null, 215.9, 423.6, 741, null, null, null, null, null, null, null, null, null], "model_required": [null, null, null, null, null, 424, 468, 516, 570, 629, 695, 767, 847, 935, 1032, 1139], "model_fade": [null, null, null, null, null, 424, 551, 681, 811, 938, 1059, 1174, 1285, 1392, 1497, 1600], "required_label": "Reverse DCF required (10.4%/yr)"}};
+(function(){
+  if (typeof Chart === 'undefined') return;
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  const C = {ink:v('--ink-dim'), rule:v('--rule'), cyan:v('--cyan'), amber:v('--amber'), coral:v('--coral'), mint:v('--mint')};
+  Chart.defaults.color = C.ink; Chart.defaults.borderColor = C.rule;
+  Chart.defaults.font.family = "'IBM Plex Mono', ui-monospace, Menlo, monospace"; Chart.defaults.font.size = 11;
+  const has = a => Array.isArray(a) && a.some(x => x !== null && x !== undefined);
+  const base = {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{boxWidth:10, boxHeight:10, filter:(it, d) => has(d.datasets[it.datasetIndex].data)}}}};
+  const d1 = CHART_DATA.pe_eps;
+  new Chart(document.getElementById('chartPeEps'), {data:{labels:d1.labels, datasets:[
+    {type:'bar', label:'Diluted EPS', data:d1.eps, backgroundColor:C.cyan+'99', yAxisID:'y', order:2},
+    {type:'line', label:'TTM P/E (×)', data:d1.pe, borderColor:C.amber, backgroundColor:C.amber, pointRadius:2, tension:.25, yAxisID:'y1', order:1},
+    {type:'line', label:'P/E ex one-off', data:d1.pe_underlying, borderColor:C.amber, borderDash:[5,4], pointRadius:2, yAxisID:'y1', order:1}
+  ]}, options:{...base, scales:{
+    y:{position:'left', title:{display:true, text:'EPS'}, grid:{color:C.rule}},
+    y1:{position:'right', title:{display:true, text:'P/E ×'}, grid:{drawOnChartArea:false}, min:0}}}});
+  const d2 = CHART_DATA.revenue;
+  new Chart(document.getElementById('chartRevenue'), {data:{labels:d2.labels, datasets:[
+    {type:'bar', label:'Revenue (actual)', data:d2.actual, backgroundColor:C.cyan+'99', order:2},
+    {type:'line', label:'Company (guide + FY28 outlook)', data:d2.company, borderColor:C.mint, backgroundColor:C.mint, pointRadius:2, order:1},
+    {type:'line', label:d2.required_label, data:d2.model_required, borderColor:C.coral, backgroundColor:C.coral, borderDash:[6,4], pointRadius:0, order:1},
+    {type:'line', label:'Fade model', data:d2.model_fade, borderColor:C.amber, backgroundColor:C.amber, borderDash:[2,3], pointRadius:0, order:1}
+  ]}, options:{...base, scales:{y:{title:{display:true, text:'$bn'}, grid:{color:C.rule}, min:0}}}});
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TICKER}} Research Note</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground:#0D1119;      /* deep instrument slate */
+    --panel:#141A26;
+    --panel-2:#1B2231;
+    --rule:#2A3345;
+    --ink:#E4E8F0;
+    --ink-dim:#8D97AC;
+    --ink-faint:#5D6679;
+    --cyan:#57C4D8;        /* readout / neutral data */
+    --amber:#E0A340;       /* caution */
+    --coral:#E4675F;       /* negative */
+    --mint:#5FBE95;        /* positive */
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+    --cond:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--ground);color:var(--ink);
+    font-family:var(--sans);font-size:15px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 80px}
+
+  /* ---- masthead ---- */
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--ink-faint)}
+  h1{font-family:var(--cond);font-size:38px;font-weight:700;letter-spacing:-.01em;
+    margin:6px 0 2px;line-height:1.05}
+  h1 .tick{color:var(--cyan)}
+  .sub{font-family:var(--mono);font-size:12.5px;color:var(--ink-dim);margin-bottom:22px}
+
+  /* ---- readout strip (signature) ---- */
+  .readout{background:var(--panel);border:1px solid var(--rule);border-radius:3px;
+    padding:18px 20px;margin-bottom:8px}
+  .verdict-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:14px}
+  .verdict{font-family:var(--cond);font-size:27px;font-weight:700;
+    letter-spacing:.01em;color:var(--coral)}
+  .conf{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ground);background:var(--amber);padding:3px 8px;border-radius:2px}
+  .composite{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink-dim)}
+  .composite b{color:var(--ink);font-size:20px;font-weight:600}
+
+  .pillars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .pillar .plab{font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:5px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .seg{display:flex;gap:2px}
+  .seg i{flex:1;height:5px;background:var(--rule);border-radius:1px}
+  .seg i.on{background:var(--cyan)}
+  .seg.lo i.on{background:var(--coral)}
+  .seg.mid i.on{background:var(--amber)}
+  .seg.hi i.on{background:var(--mint)}
+  .pval{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:4px}
+
+  .thesis{background:var(--panel-2);border:1px solid var(--rule);border-top:none;
+    border-radius:0 0 3px 3px;padding:16px 20px;margin-bottom:26px;font-size:14.5px}
+  .thesis p{margin:0 0 10px}
+  .thesis p:last-child{margin:0}
+  .thesis .flag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--amber)}
+
+  /* ---- tiles ---- */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    background:var(--rule);border:1px solid var(--rule);border-radius:3px;margin-bottom:30px}
+  .tile{background:var(--panel);padding:13px 14px}
+  .tile .t{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:5px}
+  .tile .v{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.02em}
+  .tile .n{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);margin-top:2px}
+  .neg{color:var(--coral)}.pos{color:var(--mint)}.cau{color:var(--amber)}
+
+  /* ---- sections ---- */
+  section{margin-bottom:30px}
+  h2{font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--cyan);margin:0 0 12px;
+    padding-bottom:7px;border-bottom:1px solid var(--rule)}
+  h3{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-dim);margin:16px 0 7px}
+  p{margin:0 0 11px}
+  ul{margin:0 0 11px;padding-left:17px}
+  li{margin-bottom:5px}
+  .lede{font-size:15.5px}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:11px}
+  th{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-faint);text-align:left;padding:0 9px 7px 0;font-weight:500;
+    border-bottom:1px solid var(--rule)}
+  td{padding:8px 9px 8px 0;border-bottom:1px solid rgba(42,51,69,.55);vertical-align:top}
+  td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;
+    padding-right:0}
+  tr:last-child td{border-bottom:none}
+  .rowlab{color:var(--ink-dim)}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .box{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:14px 16px}
+  .box h4{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    margin:0 0 9px;font-weight:600}
+  .box.in h4{color:var(--ink-faint)}
+  .box.out h4{color:var(--amber)}
+  .box ul{margin:0;padding-left:16px;font-size:13.5px}
+
+  /* ---- abort criteria (signature) ---- */
+  .abort{border:1px solid var(--amber);border-radius:3px;overflow:hidden}
+  .abort .hd{background:rgba(224,163,64,.11);padding:11px 16px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--amber);border-bottom:1px solid var(--rule)}
+  .abort ol{margin:0;padding:12px 16px 12px 34px;font-size:13.5px}
+  .abort li{margin-bottom:7px}
+  .abort li:last-child{margin-bottom:0}
+  .abort li::marker{font-family:var(--mono);color:var(--amber);font-size:11px}
+
+  .pill{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;
+    padding:2px 6px;border-radius:2px;text-transform:uppercase;vertical-align:1px}
+  .p-h{background:rgba(228,103,95,.16);color:var(--coral)}
+  .p-m{background:rgba(224,163,64,.16);color:var(--amber)}
+  .p-l{background:rgba(95,190,149,.14);color:var(--mint)}
+
+  .foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--rule);
+    font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--ink-faint)}
+  .foot b{color:var(--ink-dim);font-weight:500}
+  details{margin-top:14px}
+  summary{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink-faint);cursor:pointer}
+  pre{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:13px;
+    overflow-x:auto;font-family:var(--mono);font-size:11px;color:var(--ink-dim);
+    line-height:1.5;margin-top:9px}
+
+  @media (max-width:680px){
+    .wrap{padding:20px 15px 60px}
+    h1{font-size:29px}
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .pillars{grid-template-columns:repeat(3,1fr);gap:12px}
+    .split{grid-template-columns:1fr;gap:14px}
+    .composite{margin-left:0;width:100%}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .readout,.tiles{animation:rise .5s ease-out both}
+    @keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  }
+
+  /* ---- charts ---- */
+  .chart-box{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:14px 14px 10px;margin-bottom:10px}
+  .chart-wrap{position:relative;height:300px;width:100%}
+  .chart-cap{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin:8px 0 0}
+  @media (max-width:680px){.chart-wrap{height:250px}}
+  /* ---- light theme ---- */
+  @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+    --ground:#F4F6FA;--panel:#FFFFFF;--panel-2:#EEF1F6;--rule:#D5DBE5;--ink:#141A26;--ink-dim:#4A5468;--ink-faint:#7A8499;
+    --cyan:#1F7F93;--amber:#A86A0C;--coral:#C0413A;--mint:#23835A;}}
+  :root[data-theme="light"]{--ground:#F4F6FA;--panel:#FFFFFF;--panel-2:#EEF1F6;--rule:#D5DBE5;--ink:#141A26;--ink-dim:#4A5468;--ink-faint:#7A8499;
+    --cyan:#1F7F93;--amber:#A86A0C;--coral:#C0413A;--mint:#23835A;}
+  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html{background:var(--ground)}
+  .scroll{overflow-x:auto;max-width:100%}
+
+  /* ---- value zones + timing gate ---- */
+  .zones{border:1px solid var(--rule);border-radius:3px;margin:0 0 14px;overflow:hidden}
+  .zones .hd{padding:9px 14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);border-bottom:1px solid var(--rule)}
+  .zones table{margin:0}.zones tr.now td{background:rgba(87,196,216,.10)}
+  .zones td:first-child,.zones th:first-child{padding-left:14px}.zones td.num{white-space:nowrap}
+  .zones .zl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  td.num+td,th.num+th{padding-left:14px}
+  .gate{border:1px dashed var(--rule);border-radius:3px;padding:10px 14px;margin:0 0 26px;font-size:14px}
+  .gate.risk{border-style:solid;border-color:var(--coral)}
+  .zonechip{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);border:1px solid var(--cyan);border-radius:2px;padding:2px 7px}
+  /* ---- tabs (Indian stocks: Stock & cash | F&O desk) ---- */
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);margin:20px 0 24px;position:sticky;top:0;background:var(--ground);z-index:5;overflow-x:auto}
+  .tab{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:12px 16px;background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-faint);cursor:pointer;margin-bottom:-1px;white-space:nowrap}
+  .tab:hover{color:var(--ink-dim)}.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--cyan)}
+  .tabpane[hidden]{display:none}.tabnote{font-size:13px;color:var(--ink-dim);margin:-10px 0 20px}
+  /* ---- alert strip (ban, results, ex-date) ---- */
+  .alerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:0 0 22px}
+  .alert{border:1px solid var(--rule);border-left:3px solid var(--ink-faint);border-radius:3px;padding:8px 12px;font-size:13px}
+  .alert .t{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+  .alert.red{border-left-color:var(--coral)}.alert.amb{border-left-color:var(--amber)}.alert.ok{border-left-color:var(--mint)}
+  /* ---- "What changed" box (re-runs) ---- */
+  .delta{border:1px solid var(--cyan);border-radius:3px;overflow:hidden;margin:0 0 26px}
+  .delta .hd{padding:9px 14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);border-bottom:1px solid var(--rule)}
+  .delta table,.abort table{margin:0}
+  .delta td:first-child,.delta th:first-child,.abort td:first-child,.abort th:first-child{padding-left:14px}
+  /* ---- not-investment-advice notice (mandatory, never remove) ---- */
+  .notice-top{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--amber);border:1px solid var(--amber);border-radius:3px;padding:7px 12px;margin:14px 0 0}
+  .notice{border:2px solid var(--amber);border-radius:3px;padding:16px 18px;margin:26px 0 8px;font-size:13.5px;line-height:1.6;color:var(--ink)}
+  .notice h4{margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+  .notice p{margin:0 0 8px}.notice p:last-child{margin:0}
+  /* ---- numbered sections ---- */
+  .wrap,.tabpane{counter-reset:sec}
+  section>h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero);color:var(--cyan);margin-right:10px}
+  /* ---- print / PDF: both tabs, light ink ---- */
+  @media print{
+    :root{--ground:#fff;--panel:#fff;--panel-2:#F2F4F8;--rule:#CCD3DE;--ink:#111;--ink-dim:#3F4757;--ink-faint:#6B7486;--cyan:#1F7F93;--amber:#A86A0C;--coral:#C0413A;--mint:#23835A}
+    .tabs{display:none}.tabpane[hidden]{display:block!important}#tab-fno{break-before:page}
+    section,table,.chart-box,.zones,.gate,.tiles{break-inside:avoid}.wrap{max-width:none;padding:0}
+    details{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Equity research note · {{DATE}}</div>
+  <h1>{{COMPANY}} <span class="tick">{{TICKER}}</span></h1>
+  <div class="sub">{{EXCHANGE}} · {{CCY}} · {{PRICE}} as of {{ASOF}} · Mkt cap {{MCAP}} · {{SHARES}}</div>
+  <!-- NOT-INVESTMENT-ADVICE LINE — mandatory on every report -->
+  <div class="notice-top">Educational research only · not investment advice · do not trade on this report · full notice at the end</div>
+
+
+  <!-- TABS — Indian stocks only (NSE/BSE). For other markets delete the nav, both tabpane wrappers
+       and the whole #tab-fno block, leaving one page. Tab 2 is "F&O desk · 2-week view" for stocks in
+       the F&O segment, or "Short-term · 2-week view" for cash-only stocks (references/india-fno.md). -->
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-stock" aria-controls="tab-stock" aria-selected="true">Stock &amp; cash</button>
+    <button class="tab" role="tab" id="t-fno" aria-controls="tab-fno" aria-selected="false">F&amp;O desk · 2-week view</button>
+  </div>
+  <div class="tabpane" id="tab-stock" role="tabpanel">
+
+  <!-- 1. VERDICT READOUT -->
+  <div class="readout">
+    <div class="verdict-row">
+      <!-- verdict colour: .verdict{color:var(--coral)} overvalued | var(--mint)} undervalued
+           | var(--cyan)} fairly valued -->
+      <span class="verdict">{{VERDICT}}</span>
+      <span class="conf">Confidence: {{CONFIDENCE}}</span>
+      <span class="composite">Composite <b>{{COMPOSITE}}</b>/25</span>
+      <span class="zonechip">Now: {{ZONE}} zone</span>
+    </div>
+    <div class="pillars">
+      <!-- repeat 5x. seg class: lo (1-2) | mid (3) | hi (4-5). Mark <i class="on"> per point. -->
+      <div class="pillar"><div class="plab">{{PILLAR}}</div>
+        <div class="seg mid"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        <div class="pval">3 / 5</div></div>
+    </div>
+  </div>
+
+  <div class="thesis">
+    <p>{{THESIS — three lines maximum. Lead with the call and the single strongest reason.}}</p>
+    <p><span class="flag">Changes the call →</span> {{WHAT WOULD FLIP IT}}</p>
+  </div>
+
+
+  <!-- 1b. WHAT CHANGED — re-runs only; delete on a first note. Lead with the delta. -->
+  <div class="delta"><div class="hd">What changed since the {{DATE}} note</div>
+    <div class="scroll"><table>
+      <tr><th>Item</th><th>Last note</th><th>Now</th><th>Read</th></tr>
+      <tr><td class="rowlab">Price</td><td>{{…}}</td><td>{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab">Scores · zone</td><td>{{…}}</td><td>{{…}}</td><td>{{which score moved and why}}</td></tr>
+    </table></div></div>
+
+  <!-- 2. KEY METRICS — exactly 8 tiles -->
+  <div class="tiles">
+    <div class="tile"><div class="t">{{LABEL}}</div><div class="v">{{VALUE}}</div>
+      <div class="n pos">{{NOTE}}</div></div>
+    <!-- value classes: .neg coral | .pos mint | .cau amber | omit for neutral -->
+  </div>
+
+
+  <!-- 2b. VALUE ZONES — always, right after the tiles. Derived from THIS note's valuation model.
+       Mark the row containing the current price with class="now" and "← now" in the label. -->
+  <div class="zones"><div class="hd">Value zones · current price {{PRICE}} · from this note's {{MODEL}} · {{KEY ASSUMPTION, e.g. 12% discount rate}}</div>
+    <div class="scroll"><table>
+      <tr><th>Zone</th><th class="num">Price range</th><th class="num">vs current</th><th>What the zone assumes</th></tr>
+      <tr class="now"><td class="zl">Fair value</td><td class="num">{{A–B}}</td><td class="num">{{±%}}</td><td>{{Base case of the valuation.}}</td></tr>
+      <tr><td class="zl">Good value</td><td class="num">{{C–D}}</td><td class="num">{{±%}}</td><td>{{Fair value less ~20–35%, or a cautious case (slower fade / higher discount rate).}}</td></tr>
+      <tr><td class="zl">Steal</td><td class="num">{{≤ E}}</td><td class="num">{{−%}}</td><td>{{Pays only for the bear case.}}</td></tr>
+    </table></div></div>
+  <div class="gate"><b>Timing gate.</b> A zone is a valuation, not an entry signal. Before relying on it, look for:
+    <b>(1)</b> {{catalyst confirmed}} <b>(2)</b> {{price: higher weekly low / reclaim of a named level}}
+    <b>(3)</b> {{estimates stop falling}} <b>(4)</b> price inside a zone. <b>Status:</b> {{which are met}}.</div>
+
+  <!-- 3. THE BUSINESS — ~120 words, hard cap -->
+  <section><h2>The business</h2><p class="lede">{{...}}</p></section>
+
+  <!-- 4. FINANCIAL HEALTH — one table, then 4-6 bullets -->
+  <section><h2>Financial health</h2>
+    <table><tr><th>Metric</th><th class="num">{{P1}}</th><th class="num">{{P2}}</th></tr>
+      <tr><td class="rowlab">{{...}}</td><td class="num">{{...}}</td><td class="num">{{...}}</td></tr>
+    </table>
+    <ul><li><b>{{Point.}}</b> {{Elaboration.}}</li></ul>
+  </section>
+
+  <!-- 4b. CHARTS — both mandatory. Fill CHART_DATA at the bottom; see references/charts.md -->
+  <section><h2>Charts</h2>
+    <h3>EPS (bars) and trailing P/E (line) · quarterly</h3>
+    <div class="chart-box"><div class="chart-wrap"><canvas id="chartPeEps" role="img" aria-label="Quarterly diluted EPS bars with trailing P/E line"></canvas></div>
+      <p class="chart-cap">{{Basis: split-adjusted diluted EPS; P/E = quarter-end close ÷ TTM EPS; name any one-off behind the dashed line.}}</p></div>
+    <p>{{One sentence: de-rating vs earnings change.}}</p>
+    <h3>Revenue: actual (bars) and projected paths ({{CCY}}bn)</h3>
+    <div class="chart-box"><div class="chart-wrap"><canvas id="chartRevenue" role="img" aria-label="Annual revenue bars with company, reverse-DCF and fade-model projection lines"></canvas></div>
+      <p class="chart-cap">{{Company: guidance + stated target (label leaked/aspirational). Reverse DCF: N%/yr. Fade: g0 decaying X%/yr toward T%.}}</p></div>
+    <p>{{One sentence: where the required path diverges from company and fade paths, and in which years.}}</p>
+  </section>
+
+  <!-- 5. VALUATION — reverse DCF grid (profitable) OR inverted multiple table (pre-profit).
+       State WACC and beta explicitly. End with scenario values. -->
+  <section><h2>Valuation — what the price requires</h2>
+    <table><tr><th>{{...}}</th><th class="num">{{...}}</th></tr></table>
+    <h3>Scenario values</h3>
+    <p><b>Bear {{X}}</b> — {{driver}}. &nbsp;<b>Base {{Y}}</b> — {{driver}}. &nbsp;<b>Bull {{Z}}</b> — {{driver}}.</p>
+  </section>
+
+  <!-- 6. PROJECTIONS -->
+  <section><h2>Projections</h2>
+    <table>
+      <tr><th>Horizon</th><th class="num">Bear</th><th class="num">Base</th><th class="num">Bull</th>
+          <th>Deciding variable</th></tr>
+      <tr><td class="rowlab">Short · 0–3m</td><td class="num"></td><td class="num"></td>
+          <td class="num"></td><td></td></tr>
+      <tr><td class="rowlab">Mid · 6–18m</td><td class="num"></td><td class="num"></td>
+          <td class="num"></td><td></td></tr>
+      <tr><td class="rowlab">Long · 3–5y</td><td class="num"></td><td class="num"></td>
+          <td class="num"></td><td></td></tr>
+    </table>
+    <p>{{Probability weights, and a one-line note on which horizon is least reliable and why.}}</p>
+  </section>
+
+  <!-- 7. CATALYSTS -->
+  <section><h2>Catalysts</h2>
+    <div class="split">
+      <div class="box in"><h4>Already priced</h4><ul><li>{{...}}</li></ul></div>
+      <div class="box out"><h4>Not yet priced</h4><ul><li><b>{{...}}</b> — {{why}}</li></ul></div>
+    </div>
+    <p style="margin-top:14px"><b>Calendar:</b> {{dated events}}</p>
+  </section>
+
+  <!-- 8. RISKS — pill classes: p-h High | p-m Med | p-l Low -->
+  <section><h2>Risks</h2>
+    <table>
+      <tr><th>Risk</th><th>Prob.</th><th>Impact</th><th>Watch</th></tr>
+      <tr><td>{{...}}</td><td><span class="pill p-m">Med</span></td>
+          <td><span class="pill p-h">High</span></td><td>{{leading indicator}}</td></tr>
+    </table>
+    <p><b>Company-specific, not generic:</b> {{the risk unique to this name}}</p>
+  </section>
+
+  <!-- 9. FALSIFICATION -->
+  <section><h2>What would prove this wrong</h2>
+    <div class="abort">
+      <div class="hd">Pre-committed conditions that invalidate the {{verdict}} call</div>
+      <ol><li>{{Falsifiable, with a number and a date.}}</li></ol>
+    </div>
+  </section>
+
+  <!-- 10. POSITIONING & FLOW — include options-implied move where options are liquid,
+       and list explicitly what could NOT be verified -->
+  <section><h2>Positioning &amp; flow</h2>
+    <ul><li><b>{{...}}</b> {{...}}</li>
+        <li><b>Not verified this pass:</b> {{gaps}}</li></ul>
+  </section>
+
+  </div><!-- /tab-stock -->
+
+  <!-- ================= TAB 2: F&O DESK · 2-WEEK VIEW (Indian stocks) =================
+       Method, data sources and scoring: references/india-fno.md. Cash-only stocks: keep the same
+       skeleton but replace the futures/options sections with delivery %, bulk/block deals and
+       surveillance status, and drop the option-chain chart. -->
+  <div class="tabpane" id="tab-fno" role="tabpanel" hidden>
+
+  <!-- F1. 2-WEEK CALL -->
+  <div class="readout">
+    <div class="verdict-row">
+      <!-- colour: var(--mint) net bullish | var(--coral) net bearish | var(--cyan) neutral -->
+      <span class="verdict">2-week bias: {{BIAS}} · {{P}}% chance it's higher by {{DATE}}</span>
+      <span class="conf">Confidence: {{CONFIDENCE}}</span>
+      <span class="composite">F&amp;O score <b>{{SCORE}}</b> / ±10</span>
+    </div>
+  </div>
+  <div class="thesis">
+    <p><b>The read:</b> {{Three to four lines: what futures, options and the crowd are doing, the levels writers are defending, the F&O-specific risk, and the ±1σ two-week range.}}</p>
+  </div>
+
+  <!-- F2. ALERTS — always all three; colour red = inside the 2-week window or MWPL ≥ 85%,
+       amb = within 30 days or MWPL 60–85%, ok = clear -->
+  <div class="alerts">
+    <div class="alert amb"><div class="t">F&amp;O ban · MWPL</div>{{xx.x% used (from yy.y%) · ban at 95%}}</div>
+    <div class="alert ok"><div class="t">Results</div>{{Board meeting date, or "expected late Jan (not announced)"}}</div>
+    <div class="alert ok"><div class="t">Ex-dividend / corporate action</div>{{Record date and amount, or "none in window"}}</div>
+  </div>
+
+  <div class="gate risk"><b>Position risk.</b> {{Lot size and ₹ per point per lot; 1σ two-week move per lot; gap history on results/headlines; what a ban would mean for open positions; any binary event with no date.}}</div>
+
+  <!-- F3. KEY F&O METRICS — exactly 8 tiles -->
+  <div class="tiles">
+    <div class="tile"><div class="t">Spot / near fut / next fut</div><div class="v">{{…}}</div><div class="n">{{basis ≈ x% a year}}</div></div>
+    <div class="tile"><div class="t">Futures OI (all series)</div><div class="v">{{…}}</div><div class="n">{{day change · peak}}</div></div>
+    <div class="tile"><div class="t">Today's futures read</div><div class="v">{{Long buildup / Short buildup / Short covering / Long unwinding}}</div><div class="n">{{since when}}</div></div>
+    <div class="tile"><div class="t">PCR (OI)</div><div class="v">{{…}}</div><div class="n">{{put OI vs call OI}}</div></div>
+    <div class="tile"><div class="t">Max pain / call wall / put base</div><div class="v">{{…}}</div><div class="n">{{OI at each}}</div></div>
+    <div class="tile"><div class="t">ATM IV · IV percentile</div><div class="v">{{…}}</div><div class="n">{{skew note}}</div></div>
+    <div class="tile"><div class="t">Straddle-implied move</div><div class="v">{{±₹ (±%)}}</div><div class="n">{{strike, price, expiry}}</div></div>
+    <div class="tile"><div class="t">MWPL used</div><div class="v">{{…}}</div><div class="n">{{from · ban at 95%}}</div></div>
+  </div>
+
+  <!-- F4. FUTURES POSITIONING -->
+  <section><h2>Futures positioning</h2>
+    <div class="scroll"><table>
+      <tr><th>Date</th><th class="num">Close</th><th class="num">Futures OI</th><th>Read</th></tr>
+      <tr><td class="rowlab">{{…}}</td><td class="num">{{…}}</td><td class="num">{{…}}</td><td>{{Long buildup / …}}</td></tr>
+    </table></div>
+    <ul><li><b>{{Point.}}</b> {{What the OI path says about who is in control; basis and roll.}}</li></ul>
+  </section>
+
+  <!-- F5. OPTION CHAIN — chart mandatory when options trade -->
+  <section><h2>Option chain: {{EXPIRY}} expiry</h2>
+    <h3>Open interest by strike and the change on the day</h3>
+    <div class="chart-box"><div class="chart-wrap"><canvas id="chartOI" role="img" aria-label="Call and put open interest by strike, with the day's change"></canvas></div>
+      <p class="chart-cap">{{Source and date; where calls and puts were added or closed.}}</p></div>
+    <ul><li><b>Ceiling {{K}}:</b> {{…}}</li><li><b>Floor {{K}}:</b> {{…}}</li><li><b>PCR / IV / skew:</b> {{…}}</li></ul>
+  </section>
+
+  <!-- F6. NEWS, FLOWS AND CROWD — always scan X and the top news outlets -->
+  <section><h2>News, flows and crowd: last 14 days</h2>
+    <div class="scroll"><table>
+      <tr><th>Date</th><th>Item</th><th>Effect on 2-week view</th><th>Source tier</th></tr>
+      <tr><td class="rowlab">{{…}}</td><td>{{…}}</td><td>{{…}}</td><td>{{T1 filing / T2 media / T3 social}}</td></tr>
+    </table></div>
+    <p><b>X crowd ({{date}} scan): {{mood}}, score {{−2…+2}}.</b> {{Dominant narrative, notable posts, and whether one-sided euphoria or panic is a contrarian warning.}}</p>
+  </section>
+
+  <!-- F7. EVENT CALENDAR — window = today to the 2-week horizon -->
+  <section><h2>Event calendar: {{window}}</h2>
+    <div class="scroll"><table>
+      <tr><th>When</th><th>Event</th><th>Why it matters</th></tr>
+      <tr><td class="rowlab">Daily</td><td>MWPL % (ban list published each evening)</td><td>Above 95% = ban the next day; above 85% = warning zone</td></tr>
+      <tr><td class="rowlab">{{…}}</td><td>{{results / ex-date / expiry / RBI / FOMC / index rebalance}}</td><td>{{…}}</td></tr>
+    </table></div>
+  </section>
+
+  <!-- F8. SIGNAL SCORECARD — seven signals, each −2…+2; total maps to probability -->
+  <section><h2>Signal scorecard</h2>
+    <div class="scroll"><table>
+      <tr><th>Signal</th><th class="num">Score</th><th>Reading</th></tr>
+      <tr><td class="rowlab">Futures positioning</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab">Option positioning</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab">Volatility</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab">Price and technicals</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab">News and fundamentals</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab">Crowd (X)</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab">Macro, events, ban risk</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+      <tr><td class="rowlab"><b>Total</b></td><td class="num"><b>{{…}}</b></td><td>P(higher on {{date}}) = 0.50 + 0.03 × score = {{…}}{{; name any binary event outside the model}}</td></tr>
+    </table></div>
+  </section>
+
+  <!-- F9. TWO-WEEK MAP AND STRUCTURES -->
+  <section><h2>Two-week map and structures</h2>
+    <div class="scroll"><table>
+      <tr><th>Scenario to {{date}}</th><th class="num">Prob.</th><th class="num">Range</th><th>Trigger</th></tr>
+      <tr><td class="rowlab">{{…}}</td><td class="num">{{…}}</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+    </table></div>
+    <div class="scroll"><table>
+      <tr><th>Illustrative defined-risk structure ({{expiry}}, {{lot}}/lot)</th><th class="num">Net (₹/sh)</th><th class="num">Max gain / lot</th><th class="num">Max loss / lot</th><th class="num">Breakeven</th><th>Fits when</th></tr>
+      <tr><td class="rowlab">{{…}}</td><td class="num">{{…}}</td><td class="num">{{…}}</td><td class="num">{{…}}</td><td class="num">{{…}}</td><td>{{…}}</td></tr>
+    </table></div>
+    <p>{{Price source and expected slippage.}} Illustrations of method only — not trade ideas or recommendations.</p>
+  </section>
+
+  <!-- F10. INVALIDATION -->
+  <section><h2>What changes the 2-week call</h2>
+    <div class="abort"><div class="hd">Pre-committed invalidation</div>
+      <ol><li><b>Turn bullish if:</b> {{close above X with call OI at X falling}}</li>
+          <li><b>Turn bearish if:</b> {{close below Y with futures OI rising}}</li>
+          <li><b>Re-score:</b> {{when, e.g. daily while MWPL &gt; 85%}}</li></ol></div>
+  </section>
+  <p class="tabnote"><b>Grading.</b> On {{date}} this call (p_up {{…}}, range {{…}}) is checked against the close. A re-run starts by grading it.</p>
+
+  </div><!-- /tab-fno -->
+
+  <!-- 11. SOURCES -->
+  <div class="foot">
+    <b>Sources &amp; freshness.</b> {{sources with dates}}<br><br>
+    <b>Price caveat.</b> {{how the price was cross-checked, or that sources conflicted}}<br><br>
+  </div>
+
+  <!-- NOT-INVESTMENT-ADVICE NOTICE — mandatory on every report; keep the wording -->
+  <div class="notice" role="note">
+    <h4>Important · not investment advice</h4>
+    <p><b>This report is AI-generated research for educational and informational purposes only.</b> It is not investment advice, not a research recommendation, and not an offer or solicitation to buy or sell any security or derivative. It does not consider anyone's objectives, financial situation or risk tolerance.</p>
+    <p><b>Do not place trades or make investment decisions based on this report.</b> Speak to a qualified, licensed investment adviser (in India, a SEBI-registered adviser; elsewhere, one regulated in your jurisdiction) before acting.</p>
+    <p>Figures come from public sources as of the date shown and may be incomplete, delayed or wrong; they are not updated. Value zones, price levels and option structures illustrate the method — they are not trade ideas or price targets. Model outputs and past performance do not predict future returns. Derivatives can lose more than the premium or margin committed. The authors accept no liability for any loss arising from use of this report.</p>
+  </div>
+
+  <!-- 12. MACHINE-READABLE -->
+  <details>
+    <summary>Machine-readable record</summary>
+<pre>{{JSON — keys exactly as specified in SKILL.md}}</pre>
+  </details>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* Fill from references/charts.md. Arrays align with labels; null = gap. */
+const CHART_DATA = {
+  pe_eps:  {labels: [], eps: [], pe: [], pe_underlying: []},
+  revenue: {labels: [], actual: [], company: [], model_required: [], model_fade: [],
+            required_label: "Reverse DCF required"}
+};
+(function(){
+  if (typeof Chart === 'undefined') return;
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  const C = {ink:v('--ink-dim'), rule:v('--rule'), cyan:v('--cyan'), amber:v('--amber'), coral:v('--coral'), mint:v('--mint')};
+  Chart.defaults.color = C.ink; Chart.defaults.borderColor = C.rule;
+  Chart.defaults.font.family = "'IBM Plex Mono', ui-monospace, Menlo, monospace"; Chart.defaults.font.size = 11;
+  const has = a => Array.isArray(a) && a.some(x => x !== null && x !== undefined);
+  const base = {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{boxWidth:10, boxHeight:10, filter:(it, d) => has(d.datasets[it.datasetIndex].data)}}}};
+  const d1 = CHART_DATA.pe_eps;
+  new Chart(document.getElementById('chartPeEps'), {data:{labels:d1.labels, datasets:[
+    {type:'bar', label:'Diluted EPS', data:d1.eps, backgroundColor:C.cyan+'99', yAxisID:'y', order:2},
+    {type:'line', label:'TTM P/E (×)', data:d1.pe, borderColor:C.amber, backgroundColor:C.amber, pointRadius:2, tension:.25, yAxisID:'y1', order:1},
+    {type:'line', label:'P/E ex one-off', data:d1.pe_underlying, borderColor:C.amber, borderDash:[5,4], pointRadius:2, yAxisID:'y1', order:1}
+  ]}, options:{...base, scales:{
+    y:{position:'left', title:{display:true, text:'EPS'}, grid:{color:C.rule}},
+    y1:{position:'right', title:{display:true, text:'P/E ×'}, grid:{drawOnChartArea:false}, min:0}}}});
+  const d2 = CHART_DATA.revenue;
+  new Chart(document.getElementById('chartRevenue'), {data:{labels:d2.labels, datasets:[
+    {type:'bar', label:'Revenue (actual)', data:d2.actual, backgroundColor:C.cyan+'99', order:2},
+    {type:'line', label:'Company guidance / target', data:d2.company, borderColor:C.mint, backgroundColor:C.mint, pointRadius:2, order:1},
+    {type:'line', label:d2.required_label, data:d2.model_required, borderColor:C.coral, backgroundColor:C.coral, borderDash:[6,4], pointRadius:0, order:1},
+    {type:'line', label:'Fade model', data:d2.model_fade, borderColor:C.amber, backgroundColor:C.amber, borderDash:[2,3], pointRadius:0, order:1}
+  ]}, options:{...base, scales:{y:{title:{display:true, text:'bn'}, grid:{color:C.rule}, min:0}}}});
+})();
+</script>
+<script>
+/* F&O tab: option-chain OI by strike (lakh shares). Delete with the tab for non-Indian stocks. */
+const OI_DATA = {labels: [], call: [], put: [], dcall: [], dput: [], day: "", sparse: false};  /* sparse:true = change known for a few strikes only (points, no line) */
+(function(){
+  let built = false;
+  function buildOI(){
+    const el = document.getElementById('chartOI');
+    if (built || !el || typeof Chart === 'undefined' || !OI_DATA.labels.length) return; built = true;
+    const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+    new Chart(el, {data:{labels:OI_DATA.labels, datasets:[
+      {type:'bar', label:'Call OI', data:OI_DATA.call, backgroundColor:v('--coral')+'aa', yAxisID:'y', order:2},
+      {type:'bar', label:'Put OI', data:OI_DATA.put, backgroundColor:v('--mint')+'aa', yAxisID:'y', order:2},
+      {type:'line', label:'Call OI change '+OI_DATA.day, data:OI_DATA.dcall, borderColor:v('--coral'), backgroundColor:v('--coral'), pointRadius:2, borderWidth:1.5, yAxisID:'y1', order:1, spanGaps:true, showLine:!OI_DATA.sparse, pointRadius:OI_DATA.sparse?4:2},
+      {type:'line', label:'Put OI change '+OI_DATA.day, data:OI_DATA.dput, borderColor:v('--mint'), backgroundColor:v('--mint'), pointRadius:2, borderWidth:1.5, borderDash:[4,3], yAxisID:'y1', order:1, spanGaps:true, showLine:!OI_DATA.sparse, pointRadius:OI_DATA.sparse?4:2, pointStyle:'rectRot'}]},
+      options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+        plugins:{legend:{labels:{boxWidth:10, boxHeight:10}}},
+        scales:{x:{title:{display:true, text:'Strike'}, grid:{display:false}, ticks:{autoSkip:true, maxRotation:0}},
+          y:{title:{display:true, text:'OI (lakh shares)'}, grid:{color:v('--rule')}, min:0},
+          y1:{position:'right', title:{display:true, text:'Change (lakh)'}, grid:{drawOnChartArea:false}}}}});
+  }
+  const tabs = [...document.querySelectorAll('.tab')];
+  function show(id){
+    tabs.forEach(t => { const on = t.getAttribute('aria-controls') === id; t.setAttribute('aria-selected', on);
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on; });
+    if (id === 'tab-fno') requestAnimationFrame(buildOI);
+    try { history.replaceState(null, '', id === 'tab-fno' ? '#fno' : '#stock'); } catch (e) {}
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.getAttribute('aria-controls'))));
+  if (location.hash === '#fno') show('tab-fno');
+  window.addEventListener('beforeprint', buildOI);
+})();
+</script>
+</body>
+</html>
